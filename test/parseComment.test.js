@@ -697,6 +697,15 @@ describe('parseComment (node)', function () {
     expect(parsed.inlineTags).to.deep.equal([]);
   });
 
+  it('Gives up quickly on an unclosed tag followed by whitespace', function () {
+    const spaces = ' '.repeat(3000);
+    const parsed = parseComment({
+      value: `* See {@a${spaces}x\n * @param a {@a${spaces}x\n `
+    }, '');
+    expect(parsed.inlineTags).to.deep.equal([]);
+    expect(parsed.tags[0].inlineTags).to.deep.equal([]);
+  });
+
   it('Honors an escaped brace in a space label', function () {
     const inlineTag = String.raw`{@link url a\}b}`;
     const parsed = parseComment({value: `* See ${inlineTag}`}, '');

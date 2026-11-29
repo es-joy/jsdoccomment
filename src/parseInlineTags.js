@@ -40,7 +40,11 @@ function parseDescription (description) {
   const prefixedTextPattern = /(?:\[(?<text>(?:[^\\\]]|\\[\s\S])+)\])\{@(?<tag>[^\}\s]+)\s?(?<namepathOrURL>[^\}\s\|]*)\}/gvd;
   // The pattern used to match for text after tag uses a negative lookbehind
   // on the ']' char to avoid matching the prefixed case too.
-  const suffixedAfterPattern = /(?<!\])\{@(?<tag>[^\}\s]+)\s?(?<namepathOrURL>[^\}\s\|]*)\s*(?<separator>[\s\|])?\s*(?<text>(?:[^\\\}]|\\[\s\S])*)\}/gvd;
+  // Each run of whitespace is matched once (a lookahead with a backreference
+  // works as an atomic group), as otherwise an unclosed `{@tag` followed by
+  // a long run of whitespace makes the match try every split of the run
+  // between the whitespace parts, which takes cubic time.
+  const suffixedAfterPattern = /(?<!\])\{@(?<tag>[^\}\s]+)(?=(?<ws1>\s?))\k<ws1>(?<namepathOrURL>[^\}\s\|]*)(?=(?<ws2>\s*))\k<ws2>(?<separator>[\s\|])?(?=(?<ws3>\s*))\k<ws3>(?<text>(?:[^\\\}]|\\[\s\S])*)\}/gvd;
 
   const matches = [
     ...description.matchAll(prefixedTextPattern),
