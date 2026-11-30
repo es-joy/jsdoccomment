@@ -1,5 +1,9 @@
 # CHANGES for `@es-joy/jsdoccomment`
 
+## 1.2.4
+
+- perf(`parseInlineTags`): do not take cubic time on an unclosed inline tag followed by a long run of whitespace (@SulimanAbdulrazzaq)
+
 ## 1.2.3
 
 - fix(`getJSDocComment`): do not get a JSDoc across another comment more than `maxLines` from the code (@SulimanAbdulrazzaq)
