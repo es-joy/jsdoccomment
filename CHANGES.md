@@ -1,5 +1,10 @@
 # CHANGES for `@es-joy/jsdoccomment`
 
+## 1.2.5
+
+- fix(`getJSDocComment`): link the overloads of an `export default function` with `checkOverloads` (@SulimanAbdulrazzaq)
+- fix(`getReducedASTNode`): do not use the comment of a JSX element for the functions in its attributes or children (@SulimanAbdulrazzaq)
+
 ## 1.2.4
 
 - perf(`parseInlineTags`): do not take cubic time on an unclosed inline tag followed by a long run of whitespace (@SulimanAbdulrazzaq)
