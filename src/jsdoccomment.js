@@ -234,13 +234,15 @@ const allowableCommentNode = new Set([
 
 /**
  * Containers of items (e.g., `[() => {}]`, the functions in a template
- * literal of styled-components, or the members of a class or namespace),
- * whose comment does not document the functions within them.
+ * literal of styled-components, a JSX attribute value or child, or the
+ * members of a class or namespace), whose comment does not document the
+ * functions within them.
  */
 const itemContainers = new Set([
   'ArrayExpression',
   'BlockStatement',
   'ClassBody',
+  'JSXExpressionContainer',
   'StaticBlock',
   'TemplateLiteral',
   'TSModuleBlock'

@@ -40,7 +40,10 @@ import {getJSDocComment} from '../src/index.js';
  */
 
 /**
- * @typedef {(code: string, options: Record<string, boolean>) => {
+ * @typedef {(
+ *   code: string,
+ *   options: Record<string, boolean|Record<string, boolean>>
+ * ) => {
  *   ast: import('eslint').AST.Program
  * }} ParseTypeScriptForESLint
  */
@@ -50,14 +53,16 @@ const parseTypeScriptForESLint = /** @type {ParseTypeScriptForESLint} */ (
 
 /**
  * @param {string} code
+ * @param {boolean} [jsx]
  * @returns {import('eslint').AST.Program}
  */
-function parseTypeScriptAddingParents (code) {
+function parseTypeScriptAddingParents (code, jsx = false) {
   const {ast} = parseTypeScriptForESLint(code, {
     tokens: true,
     comment: true,
     loc: true,
-    range: true
+    range: true,
+    ecmaFeatures: {jsx}
   });
 
   const program = /** @type {import('eslint').AST.Program} */ (
@@ -83,13 +88,14 @@ function parseTypeScriptAddingParents (code) {
 
 /**
  * @param {string} code
+ * @param {boolean} [jsx]
  * @returns {{
  *   ast: import('eslint').AST.Program,
  *   sourceCode: import('eslint').SourceCode
  * }}
  */
-function getTypeScriptSourceCode (code) {
-  const ast = parseTypeScriptAddingParents(code);
+function getTypeScriptSourceCode (code, jsx = false) {
+  const ast = parseTypeScriptAddingParents(code, jsx);
   return {
     ast,
     sourceCode: new SourceCode(code, ast)
@@ -371,6 +377,36 @@ describe('`getJSDocComment` overload comments', function () {
         ), code).to.equal(null);
       }
     });
+
+  it('does not use the comment of JSX for the functions within it',
+    function () {
+      for (const code of [
+        '/** A list. */\nconst list = <List render={(a) => a} />;',
+        '/** A modal. */\nconst modal = <Modal>{(close) => close}</Modal>;',
+        'class A {\n  /** The header. */\n' +
+          '  el = <Foo onClick={(e) => e} />;\n}'
+      ]) {
+        const {ast, sourceCode} = getTypeScriptSourceCode(code, true);
+
+        expect(getJSDocComment(
+          sourceCode,
+          findFirstNode(ast, 'ArrowFunctionExpression'),
+          overloadSettings
+        ), code).to.equal(null);
+      }
+    });
+
+  it('gets the comment of a function in JSX', function () {
+    const code = 'const list = <List\n' +
+      '  render={/** Renders. */ (a) => a}\n/>;';
+    const {ast, sourceCode} = getTypeScriptSourceCode(code, true);
+
+    expect(getJSDocComment(
+      sourceCode,
+      findFirstNode(ast, 'ArrowFunctionExpression'),
+      overloadSettings
+    )?.value).to.contain('Renders.');
+  });
 
   it('gets the comment of an abstract method', function () {
     const code = 'abstract class A {\n  /** The method. */\n' +
