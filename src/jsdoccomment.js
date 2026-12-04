@@ -575,7 +575,9 @@ const getCurrentOverloadName = (node) => {
     return /** @type {{id?: {name?: string}}} */ (node).id?.name;
   }
 
-  if (node.type === 'ExportNamedDeclaration') {
+  if (node.type === 'ExportNamedDeclaration' ||
+    node.type === 'ExportDefaultDeclaration'
+  ) {
     const {declaration} =
       /** @type {{declaration?: {type?: string, id?: {name?: string}}}} */ (
         node
@@ -606,7 +608,9 @@ const getPreviousOverloadName = (node) => {
     return /** @type {{id?: {name?: string}}} */ (node).id?.name;
   }
 
-  if (node.type === 'ExportNamedDeclaration') {
+  if (node.type === 'ExportNamedDeclaration' ||
+    node.type === 'ExportDefaultDeclaration'
+  ) {
     const {declaration} =
       /** @type {{declaration?: {type?: string, id?: {name?: string}}}} */ (
         node

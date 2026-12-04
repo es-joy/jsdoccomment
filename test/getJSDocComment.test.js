@@ -209,6 +209,31 @@ describe('`getJSDocComment` overload comments', function () {
     }
   );
 
+  it('gets an export default overload comment from a previous overload',
+    function () {
+      const code = '/** Default overload docs */\n' +
+        'export default function f (a: string): void;\n' +
+        'export default function f (a: number): void;\n' +
+        'export default function f (a: unknown) {}';
+      const {ast, sourceCode} =
+        getTypeScriptSourceCode(code);
+      const implementation =
+        /** @type {import('estree').ExportDefaultDeclaration} */ (
+          ast.body[2]
+        ).declaration;
+
+      const comment = getJSDocComment(
+        sourceCode,
+        /** @type {import('eslint').Rule.Node} */ (
+          /** @type {unknown} */ (implementation)
+        ),
+        overloadSettings,
+        {checkOverloads: true}
+      );
+
+      expect(comment?.value).to.contain('Default overload docs');
+    });
+
   it('gets a class method overload comment from a previous overload',
     function () {
       const code = `
