@@ -21,8 +21,8 @@ importers:
         specifier: ^1.7.0
         version: 1.7.0
       jsdoc-type-pratt-parser:
-        specifier: ~9.5.0
-        version: 9.5.0
+        specifier: ~9.5.1
+        version: 9.5.1
     devDependencies:
       '@arethetypeswrong/cli':
         specifier: ^0.18.5
@@ -64,8 +64,8 @@ importers:
         specifier: 43.2.4
         version: 43.2.4(@babel/core@8.1.5)(@typescript-eslint/parser@8.74.0(eslint@10.16.0(supports-color@7.2.0))(supports-color@7.2.0)(typescript@6.0.3))(@typescript-eslint/utils@8.74.0(eslint@10.16.0(supports-color@7.2.0))(supports-color@7.2.0)(typescript@6.0.3))(eslint@10.16.0(supports-color@7.2.0))(supports-color@7.2.0)(typescript@6.0.3)
       eslint-plugin-jsdoc:
-        specifier: ^65.7.1
-        version: 65.7.1(eslint@10.16.0(supports-color@7.2.0))(supports-color@7.2.0)(typescript@6.0.3)
+        specifier: ^65.7.2
+        version: 65.7.2(eslint@10.16.0(supports-color@7.2.0))(supports-color@7.2.0)(typescript@6.0.3)
       espree:
         specifier: ^11.2.0
         version: 11.2.0
@@ -237,6 +237,10 @@ packages:
 
   '@es-joy/jsdoccomment@1.2.4':
     resolution: {integrity: sha512-aCFLuIdLW25lsNz1XGxc3NdT0HNJLH67iSkTyBwR5sZv/4mHWKjIhsc2lzA4OrQHDMvAHqKWCdVXcb9HVnEpOQ==}
+    engines: {node: ^22.22.2 || >=24.15.0}
+
+  '@es-joy/jsdoccomment@1.2.5':
+    resolution: {integrity: sha512-95LF+2nV3bYtU5uoltiG7ASiV3t8ncPVuvOk6Yo+tAu9zDs4hNajGP3c6w5rxMGC/cS8v4+V0mqLUCaOe/vpEg==}
     engines: {node: ^22.22.2 || >=24.15.0}
 
   '@es-joy/resolve.exports@1.2.0':
@@ -1527,8 +1531,8 @@ packages:
       typescript:
         optional: true
 
-  eslint-plugin-jsdoc@65.7.1:
-    resolution: {integrity: sha512-Def2VM1B+X7FEWosLiljsWRclbpgqlsTuFHUPxXm26ABcUJE/rLlqRmRdiDc02ujAWPzVx5drHrtHvGF3l3edQ==}
+  eslint-plugin-jsdoc@65.7.2:
+    resolution: {integrity: sha512-yFYPz2X3sn1ViQ9smdCrGA9V5By3mALcy1tMBlmK47pKMW7nwXKcbH7U+lFEz+RnfO4z7TqdXUomEO8KugTTJw==}
     engines: {node: ^22.22.2 || >=24.15.0}
     peerDependencies:
       eslint: ^7.0.0 || ^8.0.0 || ^9.0.0 || ^10.0.0
@@ -1964,6 +1968,10 @@ packages:
 
   jsdoc-type-pratt-parser@9.5.0:
     resolution: {integrity: sha512-Qu/AuBJocEUhxq187P4Ud7xGBHB+NhtrclSrS7Utkr6uNeeh8BrZ5+Ax/AGe8VXQLGY+4oYgbUp04hY8iGsIWA==}
+    engines: {node: ^22.22.2 || >=24.15.0}
+
+  jsdoc-type-pratt-parser@9.5.1:
+    resolution: {integrity: sha512-kdYJpnvQhLMYvnVVvRjn8SC/o/7bBF3sh6L+ByjLcmc+14XTAZSjJYrIUP8QFcbbhQmwPWzIWTOEHcUoXaiO3A==}
     engines: {node: ^22.22.2 || >=24.15.0}
 
   jsesc@3.1.0:
@@ -3210,6 +3218,14 @@ snapshots:
       '@typescript-eslint/types': 8.74.0
       comment-parser: 1.4.11
       esquery: 1.7.0
+      jsdoc-type-pratt-parser: 9.5.1
+
+  '@es-joy/jsdoccomment@1.2.5':
+    dependencies:
+      '@types/estree': 1.0.11
+      '@typescript-eslint/types': 8.74.0
+      comment-parser: 1.4.11
+      esquery: 1.7.0
       jsdoc-type-pratt-parser: 9.5.0
 
   '@es-joy/resolve.exports@1.2.0': {}
@@ -4444,10 +4460,10 @@ snapshots:
       - '@typescript/native'
       - supports-color
 
-  eslint-plugin-jsdoc@65.7.1(eslint@10.16.0(supports-color@7.2.0))(supports-color@7.2.0)(typescript@6.0.3):
+  eslint-plugin-jsdoc@65.7.2(eslint@10.16.0(supports-color@7.2.0))(supports-color@7.2.0)(typescript@6.0.3):
     dependencies:
       '@es-joy/escodegen': 5.0.1
-      '@es-joy/jsdoccomment': 1.2.4
+      '@es-joy/jsdoccomment': 1.2.5
       '@es-joy/resolve.exports': 1.2.0
       '@typescript-eslint/utils': 8.74.0(eslint@10.16.0(supports-color@7.2.0))(supports-color@7.2.0)(typescript@6.0.3)
       are-docs-informative: 0.1.2
@@ -4896,6 +4912,10 @@ snapshots:
       '@types/estree': 1.0.11
 
   jsdoc-type-pratt-parser@9.5.0:
+    dependencies:
+      '@types/estree': 1.0.11
+
+  jsdoc-type-pratt-parser@9.5.1:
     dependencies:
       '@types/estree': 1.0.11
 

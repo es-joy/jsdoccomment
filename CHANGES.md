@@ -1,5 +1,9 @@
 # CHANGES for `@es-joy/jsdoccomment`
 
+## 1.2.6
+
+- chore: bump jsdoc-type-pratt-parser, devDep.
+
 ## 1.2.5
 
 - fix(`getJSDocComment`): link the overloads of an `export default function` with `checkOverloads` (@SulimanAbdulrazzaq)
