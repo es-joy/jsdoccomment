@@ -1,5 +1,10 @@
 # CHANGES for `@es-joy/jsdoccomment`
 
+## 1.2.7
+
+- fix(`getJSDocComment`): link the overloads of an anonymous `export default function` with `checkOverloads`
+- fix(`getReducedASTNode`): use the comment before a JSX attribute for the function in its value
+
 ## 1.2.6
 
 - chore: bump jsdoc-type-pratt-parser, devDep.
