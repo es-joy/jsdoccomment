@@ -334,6 +334,17 @@ const getReducedASTNode = function (nodeInput, sourceCode, settings) {
         !allowableCommentNode.has(parent.type)
       ) {
         if (itemContainers.has(parent.type)) {
+          // A comment before a JSX attribute is for the function in its value
+          if (
+            parent.type === 'JSXExpressionContainer' &&
+            parent.parent?.type === 'JSXAttribute' &&
+            sourceCode.getCommentsBefore(
+              /** @type {import('eslint').Rule.Node} */
+              (/** @type {unknown} */ (parent.parent))
+            ).length
+          ) {
+            return parent.parent;
+          }
           return node;
         }
 

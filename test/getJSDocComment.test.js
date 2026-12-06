@@ -433,6 +433,20 @@ describe('`getJSDocComment` overload comments', function () {
     )?.value).to.contain('Renders.');
   });
 
+  it('gets the comment before a JSX attribute for its function',
+    function () {
+      const code = 'const el = <Button\n' +
+        '  /** Handles the click. */\n' +
+        '  onClick={(e) => e}\n/>;';
+      const {ast, sourceCode} = getTypeScriptSourceCode(code, true);
+
+      expect(getJSDocComment(
+        sourceCode,
+        findFirstNode(ast, 'ArrowFunctionExpression'),
+        overloadSettings
+      )?.value).to.contain('Handles the click.');
+    });
+
   it('gets the comment of an abstract method', function () {
     const code = 'abstract class A {\n  /** The method. */\n' +
       '  abstract m(a: string): string;\n}';
