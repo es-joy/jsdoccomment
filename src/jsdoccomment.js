@@ -586,7 +586,8 @@ const getCurrentOverloadName = (node) => {
       );
     if (declaration?.type === 'FunctionDeclaration' ||
       declaration?.type === 'TSDeclareFunction') {
-      return declaration.id?.name;
+      // An anonymous `export default function` has one name
+      return declaration.id?.name ?? 'default';
     }
   }
 
@@ -618,7 +619,8 @@ const getPreviousOverloadName = (node) => {
         node
       );
     if (declaration?.type === 'TSDeclareFunction') {
-      return declaration.id?.name;
+      // An anonymous `export default function` has one name
+      return declaration.id?.name ?? 'default';
     }
   }
 
