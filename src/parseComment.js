@@ -46,6 +46,47 @@ const preserveDescriptionTokenizer = descriptionTokenizer('preserve');
 const plainNameTokenizer = nameTokenizer();
 
 /**
+ * The position of the `]` which closes the `[` at the start of `text`
+ *   (nested brackets, as in `T[K]`, and brackets in quotes are skipped), or
+ *   of its last `]` if the brackets are not balanced.
+ * @param {string} text
+ * @returns {number}
+ */
+const getClosingBracketPos = (text) => {
+  let depth = 0;
+  /** @type {string|null} */
+  let quote = null;
+  for (let idx = 0; idx < text.length; idx++) {
+    const ch = text[idx];
+    if (quote) {
+      if (ch === '\\') {
+        idx++;
+      } else if (ch === quote) {
+        quote = null;
+      }
+      continue;
+    }
+    if (['"', "'", '`'].includes(ch)) {
+      quote = ch;
+      continue;
+    }
+    if (ch === '[') {
+      depth++;
+      continue;
+    }
+    if (ch !== ']') {
+      continue;
+    }
+
+    depth--;
+    if (depth === 0) {
+      return idx;
+    }
+  }
+  return text.lastIndexOf(']');
+};
+
+/**
  * Can't import `comment-parser/es6/parser/tokenizers/index.js`,
  *   so we redefine here.
  * @typedef {(spec: import('comment-parser').Spec) =>
@@ -88,7 +129,7 @@ const getTokenizers = ({
 
         let pos;
         if (remainder.startsWith('[') && remainder.includes(']')) {
-          const endingBracketPos = remainder.lastIndexOf(']');
+          const endingBracketPos = getClosingBracketPos(remainder);
           pos = remainder.slice(endingBracketPos).search(/(?<![\s,])\s/v);
           if (pos > -1) { // Add offset to starting point if space found
             pos += endingBracketPos;
