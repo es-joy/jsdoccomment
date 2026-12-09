@@ -449,11 +449,11 @@ describe('`getJSDocComment` overload comments', function () {
 
   it('measures the distance of a comment from the `(` of an IIFE',
     function () {
-      for (const [code, expected] of [
+      for (const [code, expected] of /** @type {[string, string|null][]} */ ([
         ['/** Header */\n\n(function () {})();', null],
         ['/** Doc */\n(function () {})();', 'Doc'],
         ['/** Doc */\n// note\n(function () {})();', 'Doc']
-      ]) {
+      ])) {
         const {ast, sourceCode} = getTypeScriptSourceCode(code);
         const comment = getJSDocComment(
           sourceCode,
