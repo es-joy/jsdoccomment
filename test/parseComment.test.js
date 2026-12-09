@@ -706,6 +706,29 @@ describe('parseComment (node)', function () {
     expect(parsed.tags[0].inlineTags).to.deep.equal([]);
   });
 
+  it('Does not read inline tags in code spans or fences', function () {
+    const parsed = parseComment({
+      value: '* Insert it with `{@html render(text)}`, ' +
+        '``{{@index}}``, `{@code x`` y}` or {@link Foo}.\n' +
+        ' * ```\n * {@link Bar}\n * ```\n' +
+        ' * A lone ` and ``` stay text: {@link Baz}\n '
+    }, '');
+    expect(parsed.inlineTags.map(({namepathOrURL}) => {
+      return namepathOrURL;
+    })).to.deep.equal(['Foo', 'Baz']);
+  });
+
+  it('Does not read inline tags in an @example tag', function () {
+    const parsed = parseComment({
+      value: '* @example\n * <article>{@html render(text)}</article>\n' +
+        ' * @see {@link Foo}\n '
+    }, '');
+    expect(parsed.tags[0].inlineTags).to.deep.equal([]);
+    expect(parsed.tags[1].inlineTags.map(({namepathOrURL}) => {
+      return namepathOrURL;
+    })).to.deep.equal(['Foo']);
+  });
+
   it('Honors an escaped brace in a space label', function () {
     const inlineTag = String.raw`{@link url a\}b}`;
     const parsed = parseComment({value: `* See ${inlineTag}`}, '');

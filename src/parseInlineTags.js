@@ -25,6 +25,63 @@ function determineFormat (match) {
 }
 
 /**
+ * @param {string} description
+ * @param {number} idx The index of a backtick
+ * @returns {number} The index after its run of backticks
+ */
+function getRunEnd (description, idx) {
+  let end = idx;
+  while (description[end] === '`') {
+    end++;
+  }
+  return end;
+}
+
+/**
+ * @param {string} description
+ * @param {number} from
+ * @param {number} length
+ * @returns {number} The index of the next run of exactly `length` backticks,
+ *   or -1
+ */
+function findClosingRun (description, from, length) {
+  let close = description.indexOf('`', from);
+  while (close !== -1) {
+    const closeEnd = getRunEnd(description, close);
+    if (closeEnd - close === length) {
+      return close;
+    }
+    close = description.indexOf('`', closeEnd);
+  }
+  return -1;
+}
+
+/**
+ * The ranges of the Markdown code spans of a description (a fence is a code
+ * span of three or more backticks); a run of backticks with no run of the
+ * same length after it is not one.
+ * @param {string} description
+ * @returns {[number, number][]}
+ */
+function getCodeSpanRanges (description) {
+  /** @type {[number, number][]} */
+  const ranges = [];
+  let idx = description.indexOf('`');
+  while (idx !== -1) {
+    const runEnd = getRunEnd(description, idx);
+    const length = runEnd - idx;
+    const close = findClosingRun(description, runEnd, length);
+    if (close === -1) {
+      idx = description.indexOf('`', runEnd);
+    } else {
+      ranges.push([idx, close + length]);
+      idx = description.indexOf('`', close + length);
+    }
+  }
+  return ranges;
+}
+
+/**
  * Extracts inline tags from a description.
  * @param {string} description
  * @returns {import('./index.js').InlineTag[]} Array of inline tags from
@@ -46,10 +103,18 @@ function parseDescription (description) {
   // between the whitespace parts, which takes cubic time.
   const suffixedAfterPattern = /(?<!\])\{@(?<tag>[^\}\s]+)(?=(?<ws1>\s?))\k<ws1>(?<namepathOrURL>[^\}\s\|]*)(?=(?<ws2>\s*))\k<ws2>(?<separator>[\s\|])?(?=(?<ws3>\s*))\k<ws3>(?<text>(?:[^\\\}]|\\[\s\S])*)\}/gvd;
 
+  const codeSpanRanges = getCodeSpanRanges(description);
+
+  // Not in code, such as `{@html x}` in Svelte or `{{@index}}` in Handlebars
   const matches = [
     ...description.matchAll(prefixedTextPattern),
     ...description.matchAll(suffixedAfterPattern)
-  ];
+  ].filter((match) => {
+    return !codeSpanRanges.some(([spanStart, spanEnd]) => {
+      return /** @type {number} */ (match.index) >= spanStart &&
+      /** @type {number} */ (match.index) < spanEnd;
+    });
+  });
 
   for (const mtch of matches) {
     const match = /**
@@ -107,7 +172,10 @@ export function parseInlineTags (block) {
   for (const tag of block.tags) {
     /**
      * @type {import('./index.js').JsdocTagWithInline}
-     */ (tag).inlineTags = parseDescription(tag.description);
+     */ (tag).inlineTags = tag.tag === 'example'
+      // Code, not text with inline tags
+      ? []
+      : parseDescription(tag.description);
   }
   return (
     /**
