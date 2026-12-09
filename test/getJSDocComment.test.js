@@ -447,6 +447,27 @@ describe('`getJSDocComment` overload comments', function () {
       )?.value).to.contain('Handles the click.');
     });
 
+  it('measures the distance of a comment from the `(` of an IIFE',
+    function () {
+      for (const [code, expected] of [
+        ['/** Header */\n\n(function () {})();', null],
+        ['/** Doc */\n(function () {})();', 'Doc'],
+        ['/** Doc */\n// note\n(function () {})();', 'Doc']
+      ]) {
+        const {ast, sourceCode} = getTypeScriptSourceCode(code);
+        const comment = getJSDocComment(
+          sourceCode,
+          findFirstNode(ast, 'FunctionExpression'),
+          overloadSettings
+        );
+        if (expected === null) {
+          expect(comment, code).to.equal(null);
+        } else {
+          expect(comment?.value, code).to.contain(expected);
+        }
+      }
+    });
+
   it('gets the comment of an abstract method', function () {
     const code = 'abstract class A {\n  /** The method. */\n' +
       '  abstract m(a: string): string;\n}';
