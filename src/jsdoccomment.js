@@ -434,7 +434,7 @@ const findJSDocComment = (astNode, sourceCode, settings, opts = {}) => {
       //   connect the code to a JSDoc above it
       if (
         /** @type {import('eslint').AST.SourceLocation} */ (
-          currentNode.loc
+          (parenthesisToken ?? currentNode).loc
         ).start.line -
         /** @type {import('eslint').AST.SourceLocation} */ (
           tokenBefore.loc
@@ -443,6 +443,8 @@ const findJSDocComment = (astNode, sourceCode, settings, opts = {}) => {
         return null;
       }
       currentNode = /** @type {import('estree').Comment} */ (tokenBefore);
+      // The distance is now measured from this comment
+      parenthesisToken = null;
       continue;
     }
     break;
@@ -470,26 +472,21 @@ const findJSDocComment = (astNode, sourceCode, settings, opts = {}) => {
     }
   }
 
-  if (
-    (
-      (nonJSDoc && (tokenBefore.type !== 'Block' ||
+  // From the `(` before the code, if any, to the comment
+  const codeStartLine = /** @type {import('eslint').AST.SourceLocation} */ (
+    (parenthesisToken ?? currentNode).loc
+  ).start.line;
+
+  return (
+    (nonJSDoc && (tokenBefore.type !== 'Block' ||
         !(/^\*\s/v).test(tokenBefore.value))) ||
       (!nonJSDoc && tokenBefore.type === 'Block' &&
       (/^\*\s/v).test(tokenBefore.value))
-    ) &&
-    currentNode.loc.start.line - (
-      /** @type {import('eslint').AST.Token} */
-      (parenthesisToken ?? tokenBefore)
-    ).loc.end.line >= minLines &&
-    currentNode.loc.start.line - (
-      /** @type {import('eslint').AST.Token} */
-      (parenthesisToken ?? tokenBefore)
-    ).loc.end.line <= maxLines
-  ) {
-    return tokenBefore;
-  }
-
-  return null;
+  ) &&
+    codeStartLine - tokenBefore.loc.end.line >= minLines &&
+    codeStartLine - tokenBefore.loc.end.line <= maxLines
+    ? tokenBefore
+    : null;
 };
 
 const overloadMethodNode = new Set([
