@@ -718,6 +718,15 @@ describe('parseComment (node)', function () {
     })).to.deep.equal(['Foo', 'Baz']);
   });
 
+  it('Reads inline tags between escaped backticks', function () {
+    const parsed = parseComment({
+      value: String.raw`* A \`{@link Foo}\` and \`` + '`{@html x}`\n '
+    }, '');
+    expect(parsed.inlineTags.map(({namepathOrURL}) => {
+      return namepathOrURL;
+    })).to.deep.equal(['Foo']);
+  });
+
   it('Does not read inline tags in an @example tag', function () {
     const parsed = parseComment({
       value: '* @example\n * <article>{@html render(text)}</article>\n' +
