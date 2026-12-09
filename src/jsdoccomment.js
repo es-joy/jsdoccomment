@@ -515,6 +515,16 @@ const getOverloadStatementSiblings = (node) => {
 };
 
 /**
+ * The name of a method key; a string literal (`'foo'(): void`) names the
+ *   same method as an identifier (`foo(): void`).
+ * @param {{type?: string, name?: string, value?: unknown}|undefined} key
+ * @returns {string|undefined}
+ */
+const getMethodKeyName = (key) => {
+  return key?.type === 'Literal' ? String(key.value) : key?.name;
+};
+
+/**
  * @param {ESLintOrTSNode} node
  * @returns {{
  *   bodyless: boolean,
@@ -532,7 +542,7 @@ const getMethodOverloadInfo = (node) => {
   /**
    * @type {{
    *   computed?: boolean,
-   *   key?: {name?: string},
+   *   key?: {type?: string, name?: string, value?: unknown},
    *   kind?: string,
    *   static?: boolean,
    *   value?: {type?: string}
@@ -540,10 +550,11 @@ const getMethodOverloadInfo = (node) => {
    */
   // @ts-expect-error -- Loose method-shape check after node.type guard.
   const method = node;
-  if (method.computed ||
+  const name = getMethodKeyName(method.key);
+  if (!name ||
+    method.computed ||
     !method.kind ||
-    !['method', 'constructor'].includes(/** @type {string} */ (method.kind)) ||
-    !method.key?.name
+    !['method', 'constructor'].includes(/** @type {string} */ (method.kind))
   ) {
     return null;
   }
@@ -552,7 +563,7 @@ const getMethodOverloadInfo = (node) => {
     bodyless: node.type === 'TSAbstractMethodDefinition' ||
       method.value?.type === 'TSEmptyBodyFunctionExpression',
     kind: method.kind,
-    name: method.key.name,
+    name,
     static: Boolean(method.static)
   };
 };
@@ -601,9 +612,14 @@ const getCurrentOverloadName = (node) => {
 
   if (overloadMethodNode.has(node.type)) {
     const method =
-      /** @type {{computed?: boolean, key?: {name?: string}}} */ (node);
+      /**
+       * @type {{
+       *   computed?: boolean,
+       *   key?: {type?: string, name?: string, value?: unknown}
+       * }}
+       */ (node);
     if (!method.computed) {
-      return method.key?.name;
+      return getMethodKeyName(method.key);
     }
   }
 
@@ -634,9 +650,14 @@ const getPreviousOverloadName = (node) => {
 
   if (overloadMethodNode.has(node.type)) {
     const method =
-      /** @type {{computed?: boolean, key?: {name?: string}}} */ (node);
+      /**
+       * @type {{
+       *   computed?: boolean,
+       *   key?: {type?: string, name?: string, value?: unknown}
+       * }}
+       */ (node);
     if (!method.computed) {
-      return method.key?.name;
+      return getMethodKeyName(method.key);
     }
   }
 

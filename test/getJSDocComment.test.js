@@ -292,6 +292,32 @@ describe('`getJSDocComment` overload comments', function () {
       expect(comment?.value).to.contain('Class overload docs');
     });
 
+  it('gets the overload comment of a method named by a string', function () {
+    const code = `
+      class Example {
+        /** String overload docs */
+        'value-of'(input: string): string;
+        'value-of'(input: number): number;
+        'value-of'(input: string | number): string | number {
+          return input;
+        }
+      }
+    `;
+    const {ast, sourceCode} =
+      getTypeScriptSourceCode(code);
+    const implementation =
+      /** @type {TSClassDeclaration} */ (ast.body[0]).body.body[2];
+
+    const comment = getJSDocComment(
+      sourceCode,
+      /** @type {import('eslint').Rule.Node} */ (implementation),
+      overloadSettings,
+      {checkOverloads: true}
+    );
+
+    expect(comment?.value).to.contain('String overload docs');
+  });
+
   it('gets an abstract method overload comment from a previous overload',
     function () {
       const code = `
