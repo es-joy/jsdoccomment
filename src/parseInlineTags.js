@@ -68,6 +68,11 @@ function getCodeSpanRanges (description) {
   const ranges = [];
   let idx = description.indexOf('`');
   while (idx !== -1) {
+    // An escaped backtick (`\``) is text, not the start of a span
+    if (description[idx - 1] === '\\') {
+      idx = description.indexOf('`', idx + 1);
+      continue;
+    }
     const runEnd = getRunEnd(description, idx);
     const length = runEnd - idx;
     const close = findClosingRun(description, runEnd, length);
