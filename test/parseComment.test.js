@@ -738,6 +738,26 @@ describe('parseComment (node)', function () {
     })).to.deep.equal(['Foo']);
   });
 
+  it('Ends a @template default name at its own closing bracket', function () {
+    for (const [line, name, description] of [
+      [
+        '[T=string] The type, see [the docs](https://example.com).',
+        '[T=string]', 'The type, see [the docs](https://example.com).'
+      ],
+      [
+        '[R=(K extends keyof T ? T[K] : never)] - Arg 3',
+        '[R=(K extends keyof T ? T[K] : never)]', '- Arg 3'
+      ],
+      ["[K=']'] - Key `items[0]`.", "[K=']']", '- Key `items[0]`.'],
+      [String.raw`[K='\''] - Quote [x].`, String.raw`[K='\'']`, '- Quote [x].'],
+      ['[T=string[] Not closed', '[T=string[]', 'Not closed']
+    ]) {
+      const parsed = parseComment({value: `* @template ${line}\n `}, '');
+      expect(parsed.tags[0].name, line).to.equal(name);
+      expect(parsed.tags[0].description, line).to.equal(description);
+    }
+  });
+
   it('Honors an escaped brace in a space label', function () {
     const inlineTag = String.raw`{@link url a\}b}`;
     const parsed = parseComment({value: `* See ${inlineTag}`}, '');
