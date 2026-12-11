@@ -1,0 +1,45 @@
+name: Release
+
+on:
+  # Once a day, so that the changes merged since the previous run go out
+  #   together in one release; can also be started by hand
+  schedule:
+    - cron: '41 5 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  release:
+    name: Release
+    runs-on: ubuntu-latest
+    environment: release
+    permissions:
+      contents: write # to publish a GitHub release and its tag
+      issues: write # to comment on released issues
+      pull-requests: write # to comment on released pull requests
+      id-token: write # for npm trusted publishing (OIDC) and provenance
+    steps:
+      - uses: pnpm/action-setup@v4
+        with:
+          version: latest
+      - name: Checkout repository
+        uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+      - name: Set up Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: '24.15.0'
+          registry-url: 'https://registry.npmjs.org/'
+      - name: Install dependencies
+        run: pnpm install
+      - name: Run tests
+        run: npm run test
+      # `prepublishOnly` builds `dist` (the types) before the package is
+      #   published
+      - name: Release
+        run: npx semantic-release@25
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
