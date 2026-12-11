@@ -1,9 +1,18 @@
 # CHANGES for `@es-joy/jsdoccomment`
 
+## 1.2.8
+
+- fix(`parseInlineTags`): do not read inline tags in Markdown code spans and fences or in `@example` (@SulimanAbdulrazzaq)
+- fix(`parseInlineTags`): do not start a code span at an escaped backtick (@SulimanAbdulrazzaq)
+- fix(`parseComment`): end the name of a `@template` default at the bracket which closes its opening bracket, not at the last `]` of the line (@SulimanAbdulrazzaq)
+- fix(`findJSDocComment`): measure the distance to the comment from the `(` before a parenthesized function, also after a line comment (@SulimanAbdulrazzaq)
+- fix(`getJSDocComment`): link the overloads of a method named by a string literal with `checkOverloads` (@SulimanAbdulrazzaq)
+- test: type the cases of the IIFE distance test (@SulimanAbdulrazzaq)
+
 ## 1.2.7
 
-- fix(`getJSDocComment`): link the overloads of an anonymous `export default function` with `checkOverloads`
-- fix(`getReducedASTNode`): use the comment before a JSX attribute for the function in its value
+- fix(`getJSDocComment`): link the overloads of an anonymous `export default function` with `checkOverloads` (@SulimanAbdulrazzaq)
+- fix(`getReducedASTNode`): use the comment before a JSX attribute for the function in its value (@SulimanAbdulrazzaq)
 
 ## 1.2.6
 
