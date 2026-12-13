@@ -2,7 +2,7 @@
 
 ## 1.2.9
 
-- perf(`parseInlineTags`): do not take cubic time on an unclosed inline tag followed by a long run of other characters (@SulimanAbdulrazzaq)
+- perf(`parseInlineTags`): do not take cubic time on an unclosed inline tag followed by a long run of other characters (@SulimanAbdulrazzaq; reported by @Uditdp0406)
 
 ## 1.2.8
 
