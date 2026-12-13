@@ -706,6 +706,18 @@ describe('parseComment (node)', function () {
     expect(parsed.tags[0].inlineTags).to.deep.equal([]);
   });
 
+  it('Gives up quickly on an unclosed tag followed by letters', function () {
+    const letters = 'a'.repeat(3000);
+    const mixed = String.raw`\a@`.repeat(1000);
+    const starts = '{@a'.repeat(1000);
+    const parsed = parseComment({
+      value: `* See {@a${letters}\n * And {@a${mixed}\n * Or ${starts}\n` +
+        ` * @param a [x]{@a${letters}\n `
+    }, '');
+    expect(parsed.inlineTags).to.deep.equal([]);
+    expect(parsed.tags[0].inlineTags).to.deep.equal([]);
+  });
+
   it('Does not read inline tags in code spans or fences', function () {
     const parsed = parseComment({
       value: '* Insert it with `{@html render(text)}`, ' +

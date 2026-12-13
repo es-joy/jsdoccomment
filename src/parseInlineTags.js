@@ -99,14 +99,15 @@ function parseDescription (description) {
   // This could have been expressed in a single pattern,
   // but having two avoids a potentially exponential time regex.
 
-  const prefixedTextPattern = /(?:\[(?<text>(?:[^\\\]]|\\[\s\S])+)\])\{@(?<tag>[^\}\s]+)\s?(?<namepathOrURL>[^\}\s\|]*)\}/gvd;
+  // Each part is matched once (a lookahead with a backreference works as an
+  // atomic group), as otherwise an unclosed `{@tag` followed by a long run
+  // of characters which several parts accept (such as letters or
+  // whitespace) makes the match try every split of the run between those
+  // parts, which takes cubic time.
+  const prefixedTextPattern = /\[(?=(?<text>(?:[^\\\]]|\\[\s\S])+))\k<text>\]\{@(?=(?<tag>[^\}\s]+))\k<tag>(?=(?<ws1>\s?))\k<ws1>(?=(?<namepathOrURL>[^\}\s\|]*))\k<namepathOrURL>\}/gvd;
   // The pattern used to match for text after tag uses a negative lookbehind
   // on the ']' char to avoid matching the prefixed case too.
-  // Each run of whitespace is matched once (a lookahead with a backreference
-  // works as an atomic group), as otherwise an unclosed `{@tag` followed by
-  // a long run of whitespace makes the match try every split of the run
-  // between the whitespace parts, which takes cubic time.
-  const suffixedAfterPattern = /(?<!\])\{@(?<tag>[^\}\s]+)(?=(?<ws1>\s?))\k<ws1>(?<namepathOrURL>[^\}\s\|]*)(?=(?<ws2>\s*))\k<ws2>(?<separator>[\s\|])?(?=(?<ws3>\s*))\k<ws3>(?<text>(?:[^\\\}]|\\[\s\S])*)\}/gvd;
+  const suffixedAfterPattern = /(?<!\])\{@(?=(?<tag>[^\}\s]+))\k<tag>(?=(?<ws1>\s?))\k<ws1>(?=(?<namepathOrURL>[^\}\s\|]*))\k<namepathOrURL>(?=(?<ws2>\s*))\k<ws2>(?<separator>[\s\|])?(?=(?<ws3>\s*))\k<ws3>(?=(?<text>(?:[^\\\}]|\\[\s\S])*))\k<text>\}/gvd;
 
   const codeSpanRanges = getCodeSpanRanges(description);
 

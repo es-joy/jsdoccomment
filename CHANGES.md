@@ -1,5 +1,9 @@
 # CHANGES for `@es-joy/jsdoccomment`
 
+## 1.2.9
+
+- perf(`parseInlineTags`): do not take cubic time on an unclosed inline tag followed by a long run of other characters (@SulimanAbdulrazzaq)
+
 ## 1.2.8
 
 - fix(`parseInlineTags`): do not read inline tags in Markdown code spans and fences or in `@example` (@SulimanAbdulrazzaq)
