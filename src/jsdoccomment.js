@@ -258,6 +258,86 @@ const itemContainers = new Set([
  */
 
 /**
+ * Where a climb from a parent stops, for each file and parent node.
+ * @type {WeakMap<import('eslint').SourceCode, WeakMap<object, {
+ *   found?: ESLintOrTSNode,
+ *   jsxAttribute?: ESLintOrTSNode
+ * }>>}
+ */
+const climbCache = new WeakMap();
+
+/**
+ * Climbs from a function's parent to the node a comment before it would
+ *   document: one with a comment before it, a function, or an allowable
+ *   comment node (`found`); the JSX attribute holding the function, when a
+ *   comment is before it (`jsxAttribute`); or neither, at an item container
+ *   or the top. Where a climb stops only depends on the parent it starts
+ *   from, so it is kept for every parent passed on the way, and each parent
+ *   is climbed over once per file (as otherwise the many functions of one
+ *   expression each climb over the same parents, which takes quadratic time).
+ * @param {ESLintOrTSNode} start
+ * @param {import('eslint').SourceCode} sourceCode
+ * @returns {{found?: ESLintOrTSNode, jsxAttribute?: ESLintOrTSNode}}
+ */
+const climbToCommentable = (start, sourceCode) => {
+  let byNode = climbCache.get(sourceCode);
+  if (!byNode) {
+    byNode = new WeakMap();
+    climbCache.set(sourceCode, byNode);
+  }
+
+  /** @type {ESLintOrTSNode[]} */
+  const visited = [];
+  /** @type {ESLintOrTSNode|undefined} */
+  let parent = start;
+  /** @type {{found?: ESLintOrTSNode, jsxAttribute?: ESLintOrTSNode}} */
+  let outcome = {};
+  while (parent) {
+    const cached = byNode.get(parent);
+    if (cached) {
+      outcome = cached;
+      break;
+    }
+    visited.push(parent);
+    if (
+      sourceCode.getCommentsBefore(
+        /** @type {import('eslint').Rule.Node} */
+        (parent)
+      ).length ||
+      (/Function/v).test(parent.type) ||
+      allowableCommentNode.has(parent.type)
+    ) {
+      outcome = {found: parent};
+      break;
+    }
+    if (itemContainers.has(parent.type)) {
+      // A comment before a JSX attribute is for the function in its value
+      if (
+        parent.type === 'JSXExpressionContainer' &&
+        parent.parent?.type === 'JSXAttribute' &&
+        sourceCode.getCommentsBefore(
+          /** @type {import('eslint').Rule.Node} */
+          (/** @type {unknown} */ (parent.parent))
+        ).length
+      ) {
+        outcome = {
+          jsxAttribute: /** @type {ESLintOrTSNode} */ (parent.parent)
+        };
+      }
+      break;
+    }
+    parent = /** @type {ESLintOrTSNode|undefined} */ (
+      parent.parent ?? undefined
+    );
+  }
+
+  for (const node of visited) {
+    byNode.set(node, outcome);
+  }
+  return outcome;
+};
+
+/**
  * Reduces the provided node to the appropriate node for evaluating
  * JSDoc comment status.
  *
@@ -325,35 +405,11 @@ const getReducedASTNode = function (nodeInput, sourceCode, settings) {
         return node;
       }
 
-      while (
-        !sourceCode.getCommentsBefore(
-          /** @type {import('eslint').Rule.Node} */
-          (parent)
-        ).length &&
-        !(/Function/v).test(parent.type) &&
-        !allowableCommentNode.has(parent.type)
-      ) {
-        if (itemContainers.has(parent.type)) {
-          // A comment before a JSX attribute is for the function in its value
-          if (
-            parent.type === 'JSXExpressionContainer' &&
-            parent.parent?.type === 'JSXAttribute' &&
-            sourceCode.getCommentsBefore(
-              /** @type {import('eslint').Rule.Node} */
-              (/** @type {unknown} */ (parent.parent))
-            ).length
-          ) {
-            return parent.parent;
-          }
-          return node;
-        }
-
-        ({parent} = parent);
-
-        if (!parent) {
-          break;
-        }
+      const climbed = climbToCommentable(parent, sourceCode);
+      if (climbed.jsxAttribute) {
+        return climbed.jsxAttribute;
       }
+      parent = climbed.found;
       if (parent && parent.type !== 'FunctionDeclaration' &&
         parent.type !== 'Program'
       ) {
@@ -382,7 +438,9 @@ const getReducedASTNode = function (nodeInput, sourceCode, settings) {
  * @returns {Token|null} The Block comment token containing the JSDoc comment
  *    for the given node or null if not found.
  */
-const findJSDocComment = (astNode, sourceCode, settings, opts = {}) => {
+const findJSDocCommentUncached = (
+  astNode, sourceCode, settings, opts = {}
+) => {
   const {nonJSDoc} = opts;
   const {minLines, maxLines} = settings;
 
@@ -487,6 +545,50 @@ const findJSDocComment = (astNode, sourceCode, settings, opts = {}) => {
     codeStartLine - tokenBefore.loc.end.line <= maxLines
     ? tokenBefore
     : null;
+};
+
+/**
+ * The results of `findJSDocComment`, for each file, node, and settings.
+ * @type {WeakMap<import('eslint').SourceCode,
+ *   WeakMap<object, Map<string, Token|null>>>}
+ */
+const findJSDocCommentCache = new WeakMap();
+
+/**
+ * Checks for the presence of a JSDoc comment for the given node and returns it.
+ *
+ * The result only depends on the node, the file's tokens and the settings, and
+ *   many nodes (such as the arrows of one expression) reduce to the same node,
+ *   so its comments are walked once (as otherwise a file of such nodes and
+ *   comments takes quadratic time).
+ * @param {ESLintOrTSNodeInput} astNode The AST node to get
+ *   the comment for.
+ * @param {import('eslint').SourceCode} sourceCode
+ * @param {{maxLines: int, minLines: int, [name: string]: any}} settings
+ * @param {{nonJSDoc?: boolean}} [opts]
+ * @returns {Token|null} The Block comment token containing the JSDoc comment
+ *    for the given node or null if not found.
+ */
+const findJSDocComment = (astNode, sourceCode, settings, opts = {}) => {
+  let byNode = findJSDocCommentCache.get(sourceCode);
+  if (!byNode) {
+    byNode = new WeakMap();
+    findJSDocCommentCache.set(sourceCode, byNode);
+  }
+  let byKey = byNode.get(astNode);
+  if (!byKey) {
+    byKey = new Map();
+    byNode.set(astNode, byKey);
+  }
+  const key = `${settings.minLines}:${settings.maxLines}:${
+    Boolean(opts.nonJSDoc)
+  }`;
+  if (!byKey.has(key)) {
+    byKey.set(
+      key, findJSDocCommentUncached(astNode, sourceCode, settings, opts)
+    );
+  }
+  return /** @type {Token|null} */ (byKey.get(key));
 };
 
 const overloadMethodNode = new Set([
