@@ -3,6 +3,7 @@
 ## 1.2.10
 
 - fix(`parse`, `tryParse`): reject a type nested more than 500 levels deep, which crashed the whole lint run with a stack overflow (@SulimanAbdulrazzaq)
+- perf(`parseInlineTags`): do not take quadratic time on many unclosed escaped backtick runs, which made a 10 KB comment take seconds per rule (@SulimanAbdulrazzaq)
 
 ## 1.2.9
 

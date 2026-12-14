@@ -66,6 +66,12 @@ function findClosingRun (description, from, length) {
 function getCodeSpanRanges (description) {
   /** @type {[number, number][]} */
   const ranges = [];
+  // A length with no closing run after one place has none after any later
+  //   place either, so it is not looked for again (as otherwise many
+  //   unclosed runs each scan the rest of the description, which takes
+  //   quadratic time)
+  /** @type {Set<number>} */
+  const unclosedLengths = new Set();
   let idx = description.indexOf('`');
   while (idx !== -1) {
     // An escaped backtick (`\``) is text, not the start of a span
@@ -75,8 +81,11 @@ function getCodeSpanRanges (description) {
     }
     const runEnd = getRunEnd(description, idx);
     const length = runEnd - idx;
-    const close = findClosingRun(description, runEnd, length);
+    const close = unclosedLengths.has(length)
+      ? -1
+      : findClosingRun(description, runEnd, length);
     if (close === -1) {
+      unclosedLengths.add(length);
       idx = description.indexOf('`', runEnd);
     } else {
       ranges.push([idx, close + length]);
