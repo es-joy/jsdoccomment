@@ -941,6 +941,9 @@ ruleTester.run('getJSDocComment', rule, {
     code: 'var a = {};',
     errors: [{messageId: 'missingJsDoc'}]
   }, {
+    code: 'var x = (a => a, b => b);',
+    errors: [{messageId: 'missingJsDoc'}, {messageId: 'missingJsDoc'}]
+  }, {
     code: `
       var comment = /** @type {EsprimaComment} */ ({
           value: text
@@ -952,6 +955,11 @@ ruleTester.run('getJSDocComment', rule, {
     code: `
     /** Doc */
     var a = {};
+    `
+  }, {
+    code: `
+    /** Doc */
+    var x = (a => a, b => b);
     `
   }, {
     code: `
