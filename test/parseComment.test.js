@@ -718,6 +718,18 @@ describe('parseComment (node)', function () {
     expect(parsed.tags[0].inlineTags).to.deep.equal([]);
   });
 
+  it('Gives up quickly on many unclosed escaped backtick runs', function () {
+    const runs = '\\``'.repeat(20000);
+    const start = performance.now();
+    const parsed = parseComment({
+      value: `* ${runs} {@link Foo}\n `
+    }, '');
+    expect(performance.now() - start).to.be.below(2000);
+    expect(parsed.inlineTags.map(({namepathOrURL}) => {
+      return namepathOrURL;
+    })).to.deep.equal(['Foo']);
+  });
+
   it('Does not read inline tags in code spans or fences', function () {
     const parsed = parseComment({
       value: '* Insert it with `{@html render(text)}`, ' +
