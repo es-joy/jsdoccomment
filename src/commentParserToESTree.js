@@ -1,4 +1,4 @@
-import {parse as jsdocTypePrattParse} from 'jsdoc-type-pratt-parser';
+import {parse as jsdocTypePrattParse} from './parseType.js';
 
 /**
  * Removes initial and ending brackets from `rawType`

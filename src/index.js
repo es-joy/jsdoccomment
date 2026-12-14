@@ -51,6 +51,10 @@ export {visitorKeys as jsdocTypeVisitorKeys} from 'jsdoc-type-pratt-parser';
 
 export * from 'jsdoc-type-pratt-parser';
 
+// These guard against types nested too deeply to walk, so they take
+//   precedence over the parser's own `parse` and `tryParse`
+export {parse, tryParse} from './parseType.js';
+
 export * from './commentHandler.js';
 export * from './commentParserToESTree.js';
 export * from './estreeToString.js';
