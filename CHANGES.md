@@ -1,5 +1,9 @@
 # CHANGES for `@es-joy/jsdoccomment`
 
+## 1.2.10
+
+- fix(`parse`, `tryParse`): reject a type nested more than 500 levels deep, which crashed the whole lint run with a stack overflow (@SulimanAbdulrazzaq)
+
 ## 1.2.9
 
 - perf(`parseInlineTags`): do not take cubic time on an unclosed inline tag followed by a long run of other characters (@SulimanAbdulrazzaq; reported by @Uditdp0406)
