@@ -34,7 +34,10 @@ const checkDepth = (result) => {
       );
     }
 
-    const keys = visitorKeys[node.type];
+    // A computed property's key is an ESTree node from the
+    //   `computedPropertyParser` option (such as the `MemberExpression` of
+    //   `[Symbol.dispose]`), which the type walk skips too
+    const keys = visitorKeys[node.type] ?? [];
     for (const key of keys) {
       const value = /** @type {Record<string, unknown>} */ (
         /** @type {unknown} */ (node)

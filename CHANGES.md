@@ -1,5 +1,9 @@
 # CHANGES for `@es-joy/jsdoccomment`
 
+## 1.2.11
+
+- fix(`parse`, `tryParse`): accept a type with a computed property key again (`{[Symbol.dispose](): void}`), which the depth check of 1.2.10 rejected (@SulimanAbdulrazzaq)
+
 ## 1.2.10
 
 - fix(`parse`, `tryParse`): reject a type nested more than 500 levels deep, which crashed the whole lint run with a stack overflow (@SulimanAbdulrazzaq)
