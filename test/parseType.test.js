@@ -1,3 +1,4 @@
+import {parse as espree} from 'espree';
 import {
   commentParserToESTree,
   parseComment,
@@ -16,6 +17,15 @@ describe('parse and tryParse', function () {
     // Each `[]` is a generic `Array` node holding the element
     expect(count).to.equal(801);
     expect(tryParse(type).type).to.equal('JsdocTypeGeneric');
+  });
+
+  it('Parse a type with a computed property key', function () {
+    // The plugin passes espree, so the key is an ESTree node, which is not a
+    //   type node
+    const result = parse('{[Symbol.dispose](): void}', 'typescript', {
+      computedPropertyParser: espree
+    });
+    expect(result.type).to.equal('JsdocTypeObject');
   });
 
   it('Reject a type nested too deeply to walk', function () {
