@@ -745,6 +745,7 @@ describe('parseComment (node)', function () {
   it('Does not read inline tags in tilde fences', function () {
     const parsed = parseComment({
       value: '* Renders {@link Foo}:\n * ~~~svelte\n * {@html content}\n' +
+        ' * ~~~ not the end {@link Inside}\n' +
         ' * a ` tick\n * ~~~\n * then {@link Baz}.\n' +
         ' * @returns {string} Markup like:\n * ~~~~\n * {@html x}\n' +
         ' * ~~~\n * ~~~~\n * and {@link Qux}\n' +

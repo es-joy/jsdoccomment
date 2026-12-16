@@ -57,52 +57,15 @@ function findClosingRun (description, from, length) {
 }
 
 /**
- * The ranges of the Markdown tilde fences of a description: from a line
- * starting with three or more `~` (after up to three spaces) to the next line
- * of only at least as many `~`, or to the end.
- * @param {string} description
- * @returns {[number, number][]}
- */
-function getTildeFenceRanges (description) {
-  /** @type {[number, number][]} */
-  const ranges = [];
-  if (!description.includes('~~~')) {
-    return ranges;
-  }
-  /** @type {{length: number, start: number}|null} */
-  let open = null;
-  for (const match of description.matchAll(
-    /^ {0,3}(?<tildes>~{3,})(?<rest>[^\n]*)/gmv
-  )) {
-    const {rest, tildes} = /** @type {{rest: string, tildes: string}} */ (
-      match.groups
-    );
-    if (!open) {
-      open = {length: tildes.length, start: match.index};
-    } else if (tildes.length >= open.length && !rest.trim()) {
-      ranges.push([open.start, match.index + match[0].length]);
-      open = null;
-    }
-  }
-  if (open) {
-    ranges.push([open.start, description.length]);
-  }
-  return ranges;
-}
-
-/**
  * The ranges of the Markdown code spans of a description (a fence is a code
- * span of three or more backticks, or a tilde fence); a run of backticks with
- * no run of the same length after it is not one. The ranges are in order and
- * do not overlap.
+ * span of three or more backticks); a run of backticks with no run of the
+ * same length after it is not one.
  * @param {string} description
  * @returns {[number, number][]}
  */
 function getCodeSpanRanges (description) {
-  const tildeFences = getTildeFenceRanges(description);
   /** @type {[number, number][]} */
   const ranges = [];
-  let fenceIdx = 0;
   // A length with no closing run after one place has none after any later
   //   place either, so it is not looked for again (as otherwise many
   //   unclosed runs each scan the rest of the description, which takes
@@ -111,14 +74,6 @@ function getCodeSpanRanges (description) {
   const unclosedLengths = new Set();
   let idx = description.indexOf('`');
   while (idx !== -1) {
-    // A backtick in a tilde fence is text
-    while (fenceIdx < tildeFences.length && tildeFences[fenceIdx][1] <= idx) {
-      fenceIdx++;
-    }
-    if (fenceIdx < tildeFences.length && tildeFences[fenceIdx][0] <= idx) {
-      idx = description.indexOf('`', tildeFences[fenceIdx][1]);
-      continue;
-    }
     // An escaped backtick (`\``) is text, not the start of a span
     if (description[idx - 1] === '\\') {
       idx = description.indexOf('`', idx + 1);
@@ -137,23 +92,64 @@ function getCodeSpanRanges (description) {
       idx = description.indexOf('`', close + length);
     }
   }
-  if (!tildeFences.length) {
-    return ranges;
-  }
-  // In order, with a backtick span that runs into a fence joined to it
-  /** @type {[number, number][]} */
-  const merged = [];
-  for (const range of [...ranges, ...tildeFences].sort((a, b) => {
-    return a[0] - b[0];
-  })) {
-    const last = merged.at(-1);
-    if (last && range[0] < last[1]) {
-      last[1] = Math.max(last[1], range[1]);
-    } else {
-      merged.push([...range]);
+  return ranges;
+}
+
+/**
+ * The lines of Markdown tilde fences (from a line starting with three or more
+ * `~` to the next line of only at least as many `~`, or to the end) blanked
+ * out with spaces.
+ * @param {string[]} lines
+ * @returns {string[]}
+ */
+function blankTildeFences (lines) {
+  let fenceLength = 0;
+  return lines.map((line) => {
+    const tildes = (/^~{3,}/v).exec(line.trimStart())?.[0].length ?? 0;
+    if (!fenceLength) {
+      if (!tildes) {
+        return line;
+      }
+      fenceLength = tildes;
+    } else if (
+      tildes >= fenceLength && !line.trimStart().slice(tildes).trim()
+    ) {
+      fenceLength = 0;
     }
+    return ' '.repeat(line.length);
+  });
+}
+
+/**
+ * The description with its tilde fences blanked out, so that their text is
+ * not read as inline tags. The description is joined from its source lines
+ * as comment-parser joins them (with spaces for a block description, with
+ * line breaks for a tag); if it does not come out the same, it is kept as it
+ * is.
+ * @param {string} description
+ * @param {import('comment-parser').Line[]} source
+ * @returns {string}
+ */
+function maskTildeFences (description, source) {
+  if (!description.includes('~~~')) {
+    return description;
   }
-  return merged;
+  const lines = source.map(({tokens}) => {
+    return tokens.description;
+  });
+  const compactLines = lines.map((line) => {
+    return line.trim();
+  }).filter((line) => {
+    return line !== '';
+  });
+  if (compactLines.join(' ') === description) {
+    return blankTildeFences(compactLines).join(' ');
+  }
+  /* v8 ignore start -- Defensive: comment-parser joins lines these ways */
+  return lines.join('\n').startsWith(description)
+    ? blankTildeFences(lines).join('\n').slice(0, description.length)
+    : description;
+  /* v8 ignore stop -- End of the defensive return */
 }
 
 /**
@@ -232,13 +228,19 @@ function parseDescription (description) {
  * @returns {import('./index.js').JsdocBlockWithInline}
  */
 export function parseInlineTags (block) {
+  const firstTagLine = block.source.findIndex(({tokens}) => {
+    return tokens.tag;
+  });
   const inlineTags =
     /**
      * @type {(import('./commentParserToESTree.js').JsdocInlineTagNoType & {
      *   line?: import('./commentParserToESTree.js').Integer
      * })[]}
      */ (
-      parseDescription(block.description)
+      parseDescription(maskTildeFences(
+        block.description,
+        firstTagLine === -1 ? block.source : block.source.slice(0, firstTagLine)
+      ))
     );
 
   /** @type {import('./index.js').JsdocBlockWithInline} */ (
@@ -251,7 +253,7 @@ export function parseInlineTags (block) {
      */ (tag).inlineTags = tag.tag === 'example'
       // Code, not text with inline tags
       ? []
-      : parseDescription(tag.description);
+      : parseDescription(maskTildeFences(tag.description, tag.source));
   }
   return (
     /**
