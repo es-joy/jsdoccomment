@@ -752,6 +752,35 @@ describe('parseComment (node)', function () {
     })).to.deep.equal(['Foo', 'Baz']);
   });
 
+  it('Does not read inline tags in tilde fences', function () {
+    const parsed = parseComment({
+      value: '* Renders {@link Foo}:\n * ~~~svelte\n * {@html content}\n' +
+        ' * ~~~ not the end {@link Inside}\n' +
+        ' * a ` tick\n * ~~~\n * then {@link Baz}.\n' +
+        ' * @returns {string} Markup like:\n * ~~~~\n * {@html x}\n' +
+        ' * ~~~\n * ~~~~\n * and {@link Qux}\n' +
+        ' * @see {@link Quux}\n * ~~~\n * {@link Unclosed}\n '
+    }, '');
+    expect(parsed.inlineTags.map(({namepathOrURL}) => {
+      return namepathOrURL;
+    })).to.deep.equal(['Foo', 'Baz']);
+    expect(parsed.tags[0].inlineTags.map(({namepathOrURL}) => {
+      return namepathOrURL;
+    })).to.deep.equal(['Qux']);
+    expect(parsed.tags[1].inlineTags.map(({namepathOrURL}) => {
+      return namepathOrURL;
+    })).to.deep.equal(['Quux']);
+  });
+
+  it('Joins a code span running into a tilde fence', function () {
+    const parsed = parseComment({
+      value: '* A `span\n * ~~~\n * {@link Foo}` and\n * ~~~\n * {@link Bar}\n '
+    }, '');
+    expect(parsed.inlineTags.map(({namepathOrURL}) => {
+      return namepathOrURL;
+    })).to.deep.equal(['Bar']);
+  });
+
   it('Reads inline tags between escaped backticks', function () {
     const parsed = parseComment({
       value: String.raw`* A \`{@link Foo}\` and \`` + '`{@html x}`\n '

@@ -118,6 +118,63 @@ function isInCodeSpan (ranges, index) {
 }
 
 /**
+ * The lines of Markdown tilde fences (from a line starting with three or more
+ * `~` to the next line of only at least as many `~`, or to the end) blanked
+ * out with spaces.
+ * @param {string[]} lines
+ * @returns {string[]}
+ */
+function blankTildeFences (lines) {
+  let fenceLength = 0;
+  return lines.map((line) => {
+    const tildes = (/^~{3,}/v).exec(line.trimStart())?.[0].length ?? 0;
+    if (!fenceLength) {
+      if (!tildes) {
+        return line;
+      }
+      fenceLength = tildes;
+    } else if (
+      tildes >= fenceLength && !line.trimStart().slice(tildes).trim()
+    ) {
+      fenceLength = 0;
+    }
+    return ' '.repeat(line.length);
+  });
+}
+
+/**
+ * The description with its tilde fences blanked out, so that their text is
+ * not read as inline tags. The description is joined from its source lines
+ * as comment-parser joins them (with spaces for a block description, with
+ * line breaks for a tag); if it does not come out the same, it is kept as it
+ * is.
+ * @param {string} description
+ * @param {import('comment-parser').Line[]} source
+ * @returns {string}
+ */
+function maskTildeFences (description, source) {
+  if (!description.includes('~~~')) {
+    return description;
+  }
+  const lines = source.map(({tokens}) => {
+    return tokens.description;
+  });
+  const compactLines = lines.map((line) => {
+    return line.trim();
+  }).filter((line) => {
+    return line !== '';
+  });
+  if (compactLines.join(' ') === description) {
+    return blankTildeFences(compactLines).join(' ');
+  }
+  /* v8 ignore start -- Defensive: comment-parser joins lines these ways */
+  return lines.join('\n').startsWith(description)
+    ? blankTildeFences(lines).join('\n').slice(0, description.length)
+    : description;
+  /* v8 ignore stop -- End of the defensive return */
+}
+
+/**
  * Extracts inline tags from a description.
  * @param {string} description
  * @returns {import('./index.js').InlineTag[]} Array of inline tags from
@@ -195,13 +252,19 @@ function parseDescription (description) {
  * @returns {import('./index.js').JsdocBlockWithInline}
  */
 export function parseInlineTags (block) {
+  const firstTagLine = block.source.findIndex(({tokens}) => {
+    return tokens.tag;
+  });
   const inlineTags =
     /**
      * @type {(import('./commentParserToESTree.js').JsdocInlineTagNoType & {
      *   line?: import('./commentParserToESTree.js').Integer
      * })[]}
      */ (
-      parseDescription(block.description)
+      parseDescription(maskTildeFences(
+        block.description,
+        firstTagLine === -1 ? block.source : block.source.slice(0, firstTagLine)
+      ))
     );
 
   /** @type {import('./index.js').JsdocBlockWithInline} */ (
@@ -214,7 +277,7 @@ export function parseInlineTags (block) {
      */ (tag).inlineTags = tag.tag === 'example'
       // Code, not text with inline tags
       ? []
-      : parseDescription(tag.description);
+      : parseDescription(maskTildeFences(tag.description, tag.source));
   }
   return (
     /**
