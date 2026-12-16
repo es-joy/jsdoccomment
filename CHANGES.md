@@ -6,7 +6,7 @@
     - `commentParserToESTree`: do not parse the type of a tag without one (an empty type throws, which is slow)
     - `commentHandler`: parse each selector once and build the visitor keys once, not on every call
     - `parseInlineTags`: skip descriptions without `{@`; find whether a match is in a code span with a binary search, as checking every span for every match took quadratic time
-    - `getJSDocComment`: walk back over overloads in a loop, as thousands of overload signatures overflowed the stack; a numeric cache key, so that a cache hit allocates nothing
+    - `getJSDocComment`: walk back over overloads in a loop, as thousands of overload signatures overflowed the stack; nested maps as the cache key, so that a cache hit allocates nothing
 
 ## 1.2.11
 

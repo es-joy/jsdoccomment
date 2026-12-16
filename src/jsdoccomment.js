@@ -548,9 +548,10 @@ const findJSDocCommentUncached = (
 };
 
 /**
- * The results of `findJSDocComment`, for each file, node, and settings.
+ * The results of `findJSDocComment`, for each file, node, `minLines`,
+ *   `maxLines` and `nonJSDoc`.
  * @type {WeakMap<import('eslint').SourceCode,
- *   WeakMap<object, Map<number, Token|null>>>}
+ *   WeakMap<object, Map<number, Map<number, Map<boolean, Token|null>>>>>}
  */
 const findJSDocCommentCache = new WeakMap();
 
@@ -575,21 +576,28 @@ const findJSDocComment = (astNode, sourceCode, settings, opts = {}) => {
     byNode = new WeakMap();
     findJSDocCommentCache.set(sourceCode, byNode);
   }
-  let byKey = byNode.get(astNode);
-  if (!byKey) {
-    byKey = new Map();
-    byNode.set(astNode, byKey);
+  let byMinLines = byNode.get(astNode);
+  if (!byMinLines) {
+    byMinLines = new Map();
+    byNode.set(astNode, byMinLines);
   }
-  // A number, not a string, so that a cache hit allocates nothing
-  const key = (
-    ((Number(settings.minLines) * 65_536) + Number(settings.maxLines)) * 2
-  ) + (opts.nonJSDoc ? 1 : 0);
-  if (!byKey.has(key)) {
-    byKey.set(
-      key, findJSDocCommentUncached(astNode, sourceCode, settings, opts)
+  let byMaxLines = byMinLines.get(settings.minLines);
+  if (!byMaxLines) {
+    byMaxLines = new Map();
+    byMinLines.set(settings.minLines, byMaxLines);
+  }
+  let byNonJSDoc = byMaxLines.get(settings.maxLines);
+  if (!byNonJSDoc) {
+    byNonJSDoc = new Map();
+    byMaxLines.set(settings.maxLines, byNonJSDoc);
+  }
+  const nonJSDoc = Boolean(opts.nonJSDoc);
+  if (!byNonJSDoc.has(nonJSDoc)) {
+    byNonJSDoc.set(
+      nonJSDoc, findJSDocCommentUncached(astNode, sourceCode, settings, opts)
     );
   }
-  return /** @type {Token|null} */ (byKey.get(key));
+  return /** @type {Token|null} */ (byNonJSDoc.get(nonJSDoc));
 };
 
 const overloadMethodNode = new Set([
