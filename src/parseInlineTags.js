@@ -57,15 +57,52 @@ function findClosingRun (description, from, length) {
 }
 
 /**
+ * The ranges of the Markdown tilde fences of a description: from a line
+ * starting with three or more `~` (after up to three spaces) to the next line
+ * of only at least as many `~`, or to the end.
+ * @param {string} description
+ * @returns {[number, number][]}
+ */
+function getTildeFenceRanges (description) {
+  /** @type {[number, number][]} */
+  const ranges = [];
+  if (!description.includes('~~~')) {
+    return ranges;
+  }
+  /** @type {{length: number, start: number}|null} */
+  let open = null;
+  for (const match of description.matchAll(
+    /^ {0,3}(?<tildes>~{3,})(?<rest>[^\n]*)/gmv
+  )) {
+    const {rest, tildes} = /** @type {{rest: string, tildes: string}} */ (
+      match.groups
+    );
+    if (!open) {
+      open = {length: tildes.length, start: match.index};
+    } else if (tildes.length >= open.length && !rest.trim()) {
+      ranges.push([open.start, match.index + match[0].length]);
+      open = null;
+    }
+  }
+  if (open) {
+    ranges.push([open.start, description.length]);
+  }
+  return ranges;
+}
+
+/**
  * The ranges of the Markdown code spans of a description (a fence is a code
- * span of three or more backticks); a run of backticks with no run of the
- * same length after it is not one.
+ * span of three or more backticks, or a tilde fence); a run of backticks with
+ * no run of the same length after it is not one. The ranges are in order and
+ * do not overlap.
  * @param {string} description
  * @returns {[number, number][]}
  */
 function getCodeSpanRanges (description) {
+  const tildeFences = getTildeFenceRanges(description);
   /** @type {[number, number][]} */
   const ranges = [];
+  let fenceIdx = 0;
   // A length with no closing run after one place has none after any later
   //   place either, so it is not looked for again (as otherwise many
   //   unclosed runs each scan the rest of the description, which takes
@@ -74,6 +111,14 @@ function getCodeSpanRanges (description) {
   const unclosedLengths = new Set();
   let idx = description.indexOf('`');
   while (idx !== -1) {
+    // A backtick in a tilde fence is text
+    while (fenceIdx < tildeFences.length && tildeFences[fenceIdx][1] <= idx) {
+      fenceIdx++;
+    }
+    if (fenceIdx < tildeFences.length && tildeFences[fenceIdx][0] <= idx) {
+      idx = description.indexOf('`', tildeFences[fenceIdx][1]);
+      continue;
+    }
     // An escaped backtick (`\``) is text, not the start of a span
     if (description[idx - 1] === '\\') {
       idx = description.indexOf('`', idx + 1);
@@ -92,7 +137,23 @@ function getCodeSpanRanges (description) {
       idx = description.indexOf('`', close + length);
     }
   }
-  return ranges;
+  if (!tildeFences.length) {
+    return ranges;
+  }
+  // In order, with a backtick span that runs into a fence joined to it
+  /** @type {[number, number][]} */
+  const merged = [];
+  for (const range of [...ranges, ...tildeFences].sort((a, b) => {
+    return a[0] - b[0];
+  })) {
+    const last = merged.at(-1);
+    if (last && range[0] < last[1]) {
+      last[1] = Math.max(last[1], range[1]);
+    } else {
+      merged.push([...range]);
+    }
+  }
+  return merged;
 }
 
 /**
