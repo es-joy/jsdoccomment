@@ -730,6 +730,16 @@ describe('parseComment (node)', function () {
     })).to.deep.equal(['Foo']);
   });
 
+  it('Gives up quickly on many inline tags and code spans', function () {
+    const pairs = '`a` {@link a} '.repeat(40000);
+    const start = performance.now();
+    const parsed = parseComment({
+      value: `* ${pairs}\n `
+    }, '');
+    expect(performance.now() - start).to.be.below(1000);
+    expect(parsed.inlineTags).to.have.length(40000);
+  });
+
   it('Does not read inline tags in code spans or fences', function () {
     const parsed = parseComment({
       value: '* Insert it with `{@html render(text)}`, ' +

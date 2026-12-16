@@ -550,7 +550,7 @@ const findJSDocCommentUncached = (
 /**
  * The results of `findJSDocComment`, for each file, node, and settings.
  * @type {WeakMap<import('eslint').SourceCode,
- *   WeakMap<object, Map<string, Token|null>>>}
+ *   WeakMap<object, Map<number, Token|null>>>}
  */
 const findJSDocCommentCache = new WeakMap();
 
@@ -580,9 +580,10 @@ const findJSDocComment = (astNode, sourceCode, settings, opts = {}) => {
     byKey = new Map();
     byNode.set(astNode, byKey);
   }
-  const key = `${settings.minLines}:${settings.maxLines}:${
-    Boolean(opts.nonJSDoc)
-  }`;
+  // A number, not a string, so that a cache hit allocates nothing
+  const key = (
+    ((Number(settings.minLines) * 65_536) + Number(settings.maxLines)) * 2
+  ) + (opts.nonJSDoc ? 1 : 0);
   if (!byKey.has(key)) {
     byKey.set(
       key, findJSDocCommentUncached(astNode, sourceCode, settings, opts)
@@ -810,25 +811,32 @@ const getPreviousOverloadSibling = (node) => {
  * @public
  */
 const getJSDocComment = function (sourceCode, node, settings, opts = {}) {
-  const reducedNode = getReducedASTNode(node, sourceCode, settings);
-  const comment = findJSDocComment(reducedNode, sourceCode, settings);
+  // A loop over the earlier overloads, not a recursion, as thousands of
+  //   overload signatures would otherwise overflow the stack
+  let currentNode = node;
+  for (;;) {
+    const reducedNode = getReducedASTNode(currentNode, sourceCode, settings);
+    const comment = findJSDocComment(reducedNode, sourceCode, settings);
 
-  if (!comment && opts.checkOverloads) {
+    if (comment || !opts.checkOverloads) {
+      return comment;
+    }
+
     const functionName = getCurrentOverloadName(reducedNode);
     const prevSibling = getPreviousOverloadSibling(reducedNode);
     if (
-      prevSibling &&
-      functionName &&
-      getPreviousOverloadName(prevSibling) === functionName &&
+      !prevSibling ||
+      !functionName ||
+      getPreviousOverloadName(prevSibling) !== functionName ||
       (
-        !overloadMethodNode.has(reducedNode.type) ||
-        isMatchingMethodOverloadSibling(reducedNode, prevSibling)
+        overloadMethodNode.has(reducedNode.type) &&
+        !isMatchingMethodOverloadSibling(reducedNode, prevSibling)
       )
     ) {
-      return getJSDocComment(sourceCode, prevSibling, settings, opts);
+      return comment;
     }
+    currentNode = prevSibling;
   }
-  return comment;
 };
 
 /**

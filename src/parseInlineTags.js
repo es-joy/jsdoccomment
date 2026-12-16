@@ -96,6 +96,28 @@ function getCodeSpanRanges (description) {
 }
 
 /**
+ * Whether an index is inside one of the sorted, non-overlapping ranges: a
+ *   binary search, as checking every range for every match takes quadratic
+ *   time on a description with many inline tags and code spans.
+ * @param {[number, number][]} ranges
+ * @param {number} index
+ * @returns {boolean}
+ */
+function isInCodeSpan (ranges, index) {
+  let low = 0;
+  let high = ranges.length;
+  while (low < high) {
+    const mid = Math.floor((low + high) / 2);
+    if (ranges[mid][1] <= index) {
+      low = mid + 1;
+    } else {
+      high = mid;
+    }
+  }
+  return low < ranges.length && index >= ranges[low][0];
+}
+
+/**
  * Extracts inline tags from a description.
  * @param {string} description
  * @returns {import('./index.js').InlineTag[]} Array of inline tags from
@@ -104,6 +126,11 @@ function getCodeSpanRanges (description) {
 function parseDescription (description) {
   /** @type {import('./index.js').InlineTag[]} */
   const result = [];
+
+  // Both patterns need `{@`, so most descriptions are done here
+  if (!description.includes('{@')) {
+    return result;
+  }
 
   // This could have been expressed in a single pattern,
   // but having two avoids a potentially exponential time regex.
@@ -125,10 +152,7 @@ function parseDescription (description) {
     ...description.matchAll(prefixedTextPattern),
     ...description.matchAll(suffixedAfterPattern)
   ].filter((match) => {
-    return !codeSpanRanges.some(([spanStart, spanEnd]) => {
-      return /** @type {number} */ (match.index) >= spanStart &&
-      /** @type {number} */ (match.index) < spanEnd;
-    });
+    return !isInCodeSpan(codeSpanRanges, /** @type {number} */ (match.index));
   });
 
   for (const mtch of matches) {
