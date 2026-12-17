@@ -548,9 +548,10 @@ const findJSDocCommentUncached = (
 };
 
 /**
- * The results of `findJSDocComment`, for each file, node, and settings.
+ * The results of `findJSDocComment`, for each file, node, `minLines`,
+ *   `maxLines` and `nonJSDoc`.
  * @type {WeakMap<import('eslint').SourceCode,
- *   WeakMap<object, Map<string, Token|null>>>}
+ *   WeakMap<object, Map<number, Map<number, Map<boolean, Token|null>>>>>}
  */
 const findJSDocCommentCache = new WeakMap();
 
@@ -575,20 +576,28 @@ const findJSDocComment = (astNode, sourceCode, settings, opts = {}) => {
     byNode = new WeakMap();
     findJSDocCommentCache.set(sourceCode, byNode);
   }
-  let byKey = byNode.get(astNode);
-  if (!byKey) {
-    byKey = new Map();
-    byNode.set(astNode, byKey);
+  let byMinLines = byNode.get(astNode);
+  if (!byMinLines) {
+    byMinLines = new Map();
+    byNode.set(astNode, byMinLines);
   }
-  const key = `${settings.minLines}:${settings.maxLines}:${
-    Boolean(opts.nonJSDoc)
-  }`;
-  if (!byKey.has(key)) {
-    byKey.set(
-      key, findJSDocCommentUncached(astNode, sourceCode, settings, opts)
+  let byMaxLines = byMinLines.get(settings.minLines);
+  if (!byMaxLines) {
+    byMaxLines = new Map();
+    byMinLines.set(settings.minLines, byMaxLines);
+  }
+  let byNonJSDoc = byMaxLines.get(settings.maxLines);
+  if (!byNonJSDoc) {
+    byNonJSDoc = new Map();
+    byMaxLines.set(settings.maxLines, byNonJSDoc);
+  }
+  const nonJSDoc = Boolean(opts.nonJSDoc);
+  if (!byNonJSDoc.has(nonJSDoc)) {
+    byNonJSDoc.set(
+      nonJSDoc, findJSDocCommentUncached(astNode, sourceCode, settings, opts)
     );
   }
-  return /** @type {Token|null} */ (byKey.get(key));
+  return /** @type {Token|null} */ (byNonJSDoc.get(nonJSDoc));
 };
 
 const overloadMethodNode = new Set([
@@ -810,25 +819,32 @@ const getPreviousOverloadSibling = (node) => {
  * @public
  */
 const getJSDocComment = function (sourceCode, node, settings, opts = {}) {
-  const reducedNode = getReducedASTNode(node, sourceCode, settings);
-  const comment = findJSDocComment(reducedNode, sourceCode, settings);
+  // A loop over the earlier overloads, not a recursion, as thousands of
+  //   overload signatures would otherwise overflow the stack
+  let currentNode = node;
+  for (;;) {
+    const reducedNode = getReducedASTNode(currentNode, sourceCode, settings);
+    const comment = findJSDocComment(reducedNode, sourceCode, settings);
 
-  if (!comment && opts.checkOverloads) {
+    if (comment || !opts.checkOverloads) {
+      return comment;
+    }
+
     const functionName = getCurrentOverloadName(reducedNode);
     const prevSibling = getPreviousOverloadSibling(reducedNode);
     if (
-      prevSibling &&
-      functionName &&
-      getPreviousOverloadName(prevSibling) === functionName &&
+      !prevSibling ||
+      !functionName ||
+      getPreviousOverloadName(prevSibling) !== functionName ||
       (
-        !overloadMethodNode.has(reducedNode.type) ||
-        isMatchingMethodOverloadSibling(reducedNode, prevSibling)
+        overloadMethodNode.has(reducedNode.type) &&
+        !isMatchingMethodOverloadSibling(reducedNode, prevSibling)
       )
     ) {
-      return getJSDocComment(sourceCode, prevSibling, settings, opts);
+      return comment;
     }
+    currentNode = prevSibling;
   }
-  return comment;
 };
 
 /**

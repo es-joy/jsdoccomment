@@ -181,10 +181,14 @@ const commentParserToESTree = (jsdoc, mode = 'typescript', {
     // With even a multiline type now in full, add parsing
     let parsedType = null;
 
+    // A tag without a type has nothing to parse (an empty type is a parse
+    //   error, which is slow to throw)
     try {
-      parsedType = jsdocTypePrattParse(
-        lastTag.rawType, mode, jsdocTypePrattParserArgs
-      );
+      parsedType = lastTag.rawType
+        ? jsdocTypePrattParse(
+          lastTag.rawType, mode, jsdocTypePrattParserArgs
+        )
+        : null;
     } catch (err) {
       // Ignore
       if (throwOnTypeParsingErrors && lastTag.rawType) {

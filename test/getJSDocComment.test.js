@@ -215,6 +215,28 @@ describe('`getJSDocComment` overload comments', function () {
     }
   );
 
+  it('gets the comment of the first of thousands of overloads', function () {
+    const count = 5000;
+    const code = '/** Overload docs */\n' +
+      'export function f (a: string): void;\n'.repeat(count) +
+      'export function f (a: unknown) {}';
+    const {ast, sourceCode} = getTypeScriptSourceCode(code);
+    const implementation =
+      /** @type {import('estree').ExportNamedDeclaration} */ (
+        ast.body[count]
+      ).declaration;
+
+    const comment = getJSDocComment(
+      sourceCode,
+      /** @type {import('eslint').Rule.Node} */ (
+        /** @type {unknown} */ (implementation)
+      ),
+      overloadSettings,
+      {checkOverloads: true}
+    );
+    expect(comment?.value).to.equal('* Overload docs ');
+  });
+
   it('gets an export default overload comment from a previous overload',
     function () {
       const code = '/** Default overload docs */\n' +
