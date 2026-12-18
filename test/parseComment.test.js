@@ -781,6 +781,25 @@ describe('parseComment (node)', function () {
     })).to.deep.equal(['Bar']);
   });
 
+  it('Gives up quickly on many unclosed inline tags', function () {
+    const start = performance.now();
+    const parsed = parseComment({
+      value: `* ${'{@a '.repeat(40_000)}\n `
+    }, '');
+    expect(performance.now() - start).to.be.below(1000);
+    expect(parsed.inlineTags).to.deep.equal([]);
+  });
+
+  it('Skips the labels which no inline tag follows', function () {
+    const parsed = parseComment({
+      value: String.raw`* [a\] b] x [[c]{@link Foo} [d]{@link Bar} [f` +
+        '\n '
+    }, '');
+    expect(parsed.inlineTags.map(({namepathOrURL, text}) => {
+      return [namepathOrURL, text];
+    })).to.deep.equal([['Foo', '[c'], ['Bar', 'd']]);
+  });
+
   it('Reads inline tags between escaped backticks', function () {
     const parsed = parseComment({
       value: String.raw`* A \`{@link Foo}\` and \`` + '`{@html x}`\n '
