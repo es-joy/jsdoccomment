@@ -175,6 +175,53 @@ function maskTildeFences (description, source) {
 }
 
 /**
+ * The index of the first `]` at or after `from` which a backslash does not
+ *   escape, or -1.
+ * @param {string} description
+ * @param {number} from
+ * @returns {number}
+ */
+function findUnescapedBracket (description, from) {
+  for (let idx = from; idx < description.length; idx++) {
+    if (description[idx] === '\\') {
+      idx++;
+    } else if (description[idx] === ']') {
+      return idx;
+    }
+  }
+  return -1;
+}
+
+/**
+ * The matches of the `[text]{@link x}` pattern, as `matchAll` gives them. The
+ *   text of a match runs to the first unescaped `]` after its `[`, so when a
+ *   `[` does not match, no `[` before that `]` does either, and they are not
+ *   tried (as otherwise many `[` before a `]` that no `{@` follows each read
+ *   to it, which takes quadratic time).
+ * @param {string} description
+ * @param {RegExp} pattern A global pattern starting with `\[`
+ * @returns {RegExpExecArray[]}
+ */
+function matchPrefixed (description, pattern) {
+  const sticky = new RegExp(pattern.source, 'yvd');
+  /** @type {RegExpExecArray[]} */
+  const matches = [];
+  let start = description.indexOf('[');
+  while (start !== -1) {
+    sticky.lastIndex = start;
+    const match = sticky.exec(description);
+    if (match) {
+      matches.push(match);
+      start = description.indexOf('[', start + match[0].length);
+      continue;
+    }
+    const end = findUnescapedBracket(description, start + 1);
+    start = end === -1 ? -1 : description.indexOf('[', end);
+  }
+  return matches;
+}
+
+/**
  * Extracts inline tags from a description.
  * @param {string} description
  * @returns {import('./index.js').InlineTag[]} Array of inline tags from
@@ -206,8 +253,13 @@ function parseDescription (description) {
 
   // Not in code, such as `{@html x}` in Svelte or `{{@index}}` in Handlebars
   const matches = [
-    ...description.matchAll(prefixedTextPattern),
-    ...description.matchAll(suffixedAfterPattern)
+    ...matchPrefixed(description, prefixedTextPattern),
+    // A match ends at a `}`, so a start after the last `}` cannot match (as
+    //   otherwise each of many unclosed `{@` reads to the end, which takes
+    //   quadratic time)
+    ...description.slice(0, description.lastIndexOf('}') + 1).matchAll(
+      suffixedAfterPattern
+    )
   ].filter((match) => {
     return !isInCodeSpan(codeSpanRanges, /** @type {number} */ (match.index));
   });
