@@ -294,6 +294,13 @@ const commentParserToESTree = (jsdoc, mode = 'typescript', {
       ).rawType
         ? '\n' + rawType
         : rawType;
+
+      // Without a name, the space before the description follows the closing
+      //   line of a multiline type, not the line of the tag
+      if (!(/** @type {JsdocTag} */ (lastTag).name) &&
+      /** @type {JsdocTag} */ (lastTag).typeLines.length > 1) {
+        /** @type {JsdocTag} */ (lastTag).postType = tokens.postType;
+      }
     };
 
     // A type of the last tag may end on the closing line, which is handled
