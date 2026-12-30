@@ -772,3 +772,21 @@ describe('`estreeToString`', function () {
     expect(str).to.equal('{{[Symbol.hasInstance]: string}}');
   });
 });
+
+describe('estreeToString with a multiline type and no name', function () {
+  it('keeps the space before the description', function () {
+    const value = `*
+ * @returns {Array<
+ *   string
+ * >} desc
+ `;
+    const ast = commentParserToESTree(
+      parseComment({value}, ''), 'typescript'
+    );
+    expect(ast.tags[0].postType).to.equal(' ');
+    expect(estreeToString(ast)).to.equal(`/**
+ * @returns {Array<string>} desc
+ */`);
+    expect(estreeToString(ast, {preferRawType: true})).to.equal(`/*${value}*/`);
+  });
+});
